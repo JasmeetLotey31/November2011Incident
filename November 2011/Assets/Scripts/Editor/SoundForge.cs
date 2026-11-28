@@ -37,7 +37,16 @@ public static class SoundForge
         log += Save(Station + "Radio_Out.wav", Radio(false), false);
         log += Save(Station + "Power_Down.wav", PowerDown(), false);
         for (int i = 0; i < 6; i++) log += Save(Station + $"Step_Deck_{(char)('A' + i)}.wav", Step(i), false);
-        // ---- the guns ----
+        // ---- the guns: the fire sounds belong to ArtSource/Audio/make_guns.py now, so they're left alone
+        // unless asked for (SoundForge.BuildGuns() would overwrite them) ----
+        return log;
+    }
+
+    /// <summary>The older gun sounds from here (overwrites the ones make_guns.py makes: only on purpose).</summary>
+    public static string BuildGuns()
+    {
+        Directory.CreateDirectory(Guns);
+        string log = "";
         string[] shots = { "Assets/Audio/Pistol/Pistol_Fire_A.wav", "Assets/Audio/Pistol/Pistol_Fire_B.wav", "Assets/Audio/Pistol/Pistol_Fire_C.wav" };
         float[] pump = Pump();
         log += Save(Guns + "Shotgun_Pump.wav", pump, false);
@@ -53,6 +62,167 @@ public static class SoundForge
         log += Save(Guns + "Slide_Release.wav", SlideRelease(), false);
         log += Save(Guns + "Cell_In.wav", CellIn(), false);
         return log;
+    }
+
+    // ================= the ending: POD 3 =================
+
+    const string Escape = "Assets/Audio/Escape/";
+
+    [MenuItem("Tools/Audio/Rebuild Escape Sounds")]
+    static void BuildEscapeMenu() => Debug.Log(BuildEscape());
+
+    /// <summary>POD 3: the blast door grinding open and slamming, the pod's bolts and launch, the pod's hum,
+    /// something tapping on the glass, the recording breaking up.</summary>
+    public static string BuildEscape()
+    {
+        Directory.CreateDirectory(Escape);
+        string log = Save(Escape + "Door_Grind.wav", DoorGrind(), false);
+        log += Save(Escape + "Door_Slam.wav", DoorSlam(), false);
+        log += Save(Escape + "Pod_Bolts.wav", PodBolts(), false);
+        log += Save(Escape + "Pod_Launch.wav", PodLaunch(), false);
+        log += Save(Escape + "Pod_Hum.wav", PodHum(), true);
+        for (int i = 0; i < 3; i++) log += Save(Escape + $"Glass_Tap_{(char)('A' + i)}.wav", GlassTap(i), false);
+        log += Save(Escape + "Static_Burst.wav", StaticBurst(), false);
+        return log;
+    }
+
+    static float[] DoorGrind()
+    {
+        var rng = new System.Random(200);
+        int n = (int)(3.1f * Rate);
+        var o = new float[n];
+        // the motor: a low sawtooth, wobbling under load
+        double phase = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / Rate;
+            double f = 46 + 4 * Math.Sin(2 * Math.PI * 3.3 * t);
+            phase += 2 * Math.PI * f / Rate;
+            double saw = 0;
+            for (int h = 1; h <= 6; h++) saw += Math.Sin(phase * h) / h;
+            o[i] = (float)saw * .5f * Mathf.Clamp01((float)t / .3f) * Mathf.Clamp01((2.9f - (float)t) / .2f);
+        }
+        o = Lowpass(o, 320f);
+        // metal scraping in its guides
+        var scrape = Bandpass(White(n, rng), 1700f, 1.4f);
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / Rate;
+            float grit = .5f + .5f * Mathf.PerlinNoise(t * 9f, 3f);
+            o[i] += scrape[i] * .35f * grit * Mathf.Clamp01((t - .2f) / .4f) * Mathf.Clamp01((2.8f - t) / .3f);
+        }
+        // the seal breaking: a hiss at the start
+        var hiss = Highpass(White((int)(.8f * Rate), rng), 3000f);
+        for (int i = 0; i < hiss.Length; i++) o[i] += hiss[i] * .5f * (float)Math.Exp(-i / (.25 * Rate));
+        // home: a heavy clunk
+        var imp = Impulse(n, (int)(2.85f * Rate), 30, rng);
+        foreach (var (f, d) in new[] { (70f, .3f), (140f, .2f), (420f, .08f) })
+        {
+            var m = Mode(imp, f, d);
+            for (int i = 0; i < n; i++) o[i] += m[i] * (f < 200 ? 1f : .4f);
+        }
+        return Normalize(o, .85f);
+    }
+
+    static float[] DoorSlam()
+    {
+        var rng = new System.Random(210);
+        int n = (int)(1.4f * Rate);
+        var imp = Impulse(n, 0, 60, rng);
+        var o = new float[n];
+        foreach (var (f, d) in new[] { (55f, .6f), (110f, .45f), (230f, .3f), (470f, .2f), (960f, .12f) })
+        {
+            var m = Mode(imp, f, d);
+            for (int i = 0; i < n; i++) o[i] += m[i] * (f < 300 ? 1f : .45f);
+        }
+        var burst = Lowpass(White((int)(.06f * Rate), rng), 2500f);
+        for (int i = 0; i < burst.Length; i++) o[i] += burst[i] * (1f - (float)i / burst.Length);
+        for (int i = 0; i < n; i++) o[i] = (float)Math.Tanh(o[i] * 1.4f);
+        return Normalize(o, .9f);
+    }
+
+    static float[] PodBolts()
+    {
+        var rng = new System.Random(220);
+        int n = (int)(1.5f * Rate);
+        var o = new float[n];
+        foreach (float at in new[] { 0f, .33f, .7f })
+        {
+            int s = (int)(at * Rate);
+            var b = Lowpass(White((int)(.05f * Rate), rng), 2000f);
+            for (int i = 0; i < b.Length; i++) o[s + i] += b[i] * (1f - (float)i / b.Length) * 1.2f;
+            for (int i = 0; i < (int)(.2f * Rate) && s + i < n; i++)
+            {
+                double t = (double)i / Rate;
+                o[s + i] += (float)(Math.Sin(2 * Math.PI * (70 - 120 * t) * t) * Math.Exp(-t / .07));
+            }
+            var imp = Impulse(n, s, 8, rng);
+            var ring = Mode(imp, 1500f + at * 400f, .09f);
+            for (int i = 0; i < n; i++) o[i] += ring[i] * .25f;
+        }
+        for (int i = 0; i < n; i++) o[i] = (float)Math.Tanh(o[i] * 1.3f);
+        return Normalize(o, .9f);
+    }
+
+    static float[] PodLaunch()
+    {
+        var rng = new System.Random(230);
+        int n = (int)(5.5f * Rate);
+        var rumble = Lowpass(Brown(n, rng), 130f);
+        var o = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / Rate;
+            float env = Mathf.Clamp01(t / 1.8f) * Mathf.Clamp01((5.4f - t) / 2.6f);
+            o[i] = rumble[i] * 3f * env + .35f * S(32 + 20 * Mathf.Clamp01(t / 3f), t) * env;
+        }
+        for (float t = .5f; t < 3.8f; t += (float)(.015 + rng.NextDouble() * .05))        // the pod rattling in its rails
+            o[(int)(t * Rate)] += (float)(rng.NextDouble() * 2 - 1) * .6f;
+        return Normalize(o, .85f);
+    }
+
+    static float[] PodHum()
+    {
+        int n = 3 * Rate;
+        var o = new float[n];
+        var rng = new System.Random(240);
+        var air = Lowpass(White(n, rng), 600f);
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / Rate;
+            o[i] = .4f * S(120, t) + .15f * S(240, t, .4) + .07f * S(360, t) + air[i] * .25f;
+        }
+        return Normalize(Loop(o, .5f), .4f);
+    }
+
+    static float[] GlassTap(int v)
+    {
+        var rng = new System.Random(250 + v);
+        int n = (int)(.4f * Rate);
+        var imp = Impulse(n, 0, 3, rng);
+        var o = new float[n];
+        foreach (var (f, d) in new[] { (2800f + v * 170f, .05f), (4400f - v * 120f, .035f), (6200f, .02f), (900f + v * 40f, .06f) })
+        {
+            var m = Mode(imp, f, d);
+            for (int i = 0; i < n; i++) o[i] += m[i] * (f < 1000 ? .6f : .35f);
+        }
+        return Normalize(o, .7f);
+    }
+
+    static float[] StaticBurst()
+    {
+        var rng = new System.Random(260);
+        int n = (int)(1.6f * Rate);
+        var o = Highpass(White(n, rng), 400f);
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / Rate;
+            float chop = Mathf.PerlinNoise(t * 40f, 7f) > .35f ? 1f : .3f;               // breaking up
+            o[i] *= chop * Mathf.Clamp01((1.6f - t) / .3f);
+            if (rng.NextDouble() < .0008) o[i] += (float)(rng.NextDouble() < .5 ? -1 : 1) * 3f;   // crackles
+        }
+        for (int i = 0; i < n; i++) o[i] = (float)Math.Tanh(o[i] * 1.2f);
+        return Normalize(o, .75f);
     }
 
     // ================= station =================

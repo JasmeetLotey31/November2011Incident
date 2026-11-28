@@ -126,7 +126,7 @@ public static class ArmorySurfaceBuilder
     /// face split into cells about <paramref name="cell"/> metres across at <paramref name="size"/>.
     /// <paramref name="tile"/> (across, up) gives each face UVs that repeat once per that many metres (rounded, so a
     /// texture's frame lines up with the box's edges); otherwise 0..1 per face.</summary>
-    static Mesh GridBox(Vector3 size, float cell, Vector2 tile)
+    internal static Mesh GridBox(Vector3 size, float cell, Vector2 tile)
     {
         var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
         void Face(Vector3 nrm, Vector3 u, Vector3 w, float su, float sw)
@@ -165,7 +165,7 @@ public static class ArmorySurfaceBuilder
         return m;
     }
 
-    static Mesh SaveMesh(Mesh m, string name)
+    internal static Mesh SaveMesh(Mesh m, string name)
     {
         m.name = name;
         string path = Meshes + name + ".asset";

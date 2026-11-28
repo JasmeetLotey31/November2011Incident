@@ -139,7 +139,8 @@ public sealed class BlackBoxHUD : MonoBehaviour
         // Top right: where you are in the hunt.
         if (director != null)
             waveText.text = director.Current == KeyHordeDirector.Phase.Wave ? $"WAVE {director.Wave}   KEYS LEFT {director.KeysLeft}"
-                          : director.Current == KeyHordeDirector.Phase.Break ? $"WAVE {director.Wave} CLEARED" : "";
+                          : director.Current == KeyHordeDirector.Phase.Break ? $"WAVE {director.Wave} CLEARED"
+                          : director.Current == KeyHordeDirector.Phase.Escape ? "GET TO POD 3" : "";
 
         // Big banner: fades in, holds, fades out.
         float b = now - bannerAt;

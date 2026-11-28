@@ -16,6 +16,14 @@ public sealed class EmergencyLight : MonoBehaviour
     [Tooltip("Optional glowing parts (the fixture's tubes) that brighten and die with the light.")]
     [SerializeField] Renderer[] glows;
     [SerializeField] Color glowColor = Color.white;
+
+    /// <summary>Recolour the light and its glowing parts (POD 3's lamp going from red to green).</summary>
+    public void SetColor(Color light, Color glow)
+    {
+        if (lightSource == null) lightSource = GetComponent<Light>();
+        lightSource.color = light;
+        glowColor = glow;
+    }
     [Tooltip("Optional: the fixture's hum, which follows the light (dies with it, stutters with it).")]
     [SerializeField] AudioSource hum;
     [SerializeField] AudioClip[] crackles;

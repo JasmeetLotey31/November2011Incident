@@ -93,7 +93,8 @@ public sealed class StationAlarm : MonoBehaviour
     void LateUpdate()
     {
         KeyHordeDirector director = KeyHordeDirector.Active;
-        bool fighting = director != null && director.isActiveAndEnabled && director.Current == KeyHordeDirector.Phase.Wave;
+        bool fighting = director != null && director.isActiveAndEnabled
+                        && (director.Current == KeyHordeDirector.Phase.Wave || director.Current == KeyHordeDirector.Phase.Escape);
         // Full alarm in a wave; between waves it keeps turning over at half strength.
         bool begun = director != null && director.Wave > 0;
         alarm = Mathf.MoveTowards(alarm, fighting ? 1f : begun ? .5f : 0f, Time.deltaTime * .6f);

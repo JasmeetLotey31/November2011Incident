@@ -16,7 +16,8 @@ using UnityEngine;
 /// </summary>
 public sealed class KeyHordeDirector : MonoBehaviour
 {
-    public enum Phase { Starting, Wave, Break }
+    /// <summary>Escape: POD 3 is open and keys pour in until you get to it. Escaped: you made it, nothing more comes.</summary>
+    public enum Phase { Starting, Wave, Break, Escape, Escaped }
 
     [Tooltip("Tense but fair: scary, readable, beatable. Brutal: for when you've learned the loop.")]
     [SerializeField] DifficultyLevel difficulty = DifficultyLevel.Brutal;
@@ -41,6 +42,8 @@ public sealed class KeyHordeDirector : MonoBehaviour
     [SerializeField] float extraHealthPerWave = .08f;
     [Tooltip("The escape pod is ready after this wave (the waves keep coming if you stay).")]
     [SerializeField] int escapeWave = 10;
+    [Tooltip("Keys in the room at once during the run for POD 3 (times the difficulty's keys-at-once).")]
+    [SerializeField] int escapeAlive = 6;
 
     [Header("Lights out (the keys cut the power)")]
     [SerializeField] int blackoutFromWave = 3;
@@ -151,7 +154,7 @@ public sealed class KeyHordeDirector : MonoBehaviour
         KeyTarget target = KeyTarget.Current;
         if (target == null || target.IsDead || flyerPrefab == null) return;
         flyersAlive.RemoveAll(f => f == null || f.IsDead);
-        if (Current != Phase.Starting) SurvivedSeconds += Time.deltaTime;
+        if (Current != Phase.Starting && Current != Phase.Escaped) SurvivedSeconds += Time.deltaTime;
 
         switch (Current)
         {
@@ -172,7 +175,32 @@ public sealed class KeyHordeDirector : MonoBehaviour
             case Phase.Break:
                 if (Time.time >= breakUntil) StartWave(Wave + 1);
                 break;
+
+            case Phase.Escape:
+                // The run for POD 3: the vents never stop.
+                if (Alive < MaxAlive && Time.time >= nextSpawn) { toSpawn = 1; SpawnOne(target); toSpawn = 0; }
+                break;
         }
+    }
+
+    /// <summary>POD 3 is open: keys pour in nonstop until <see cref="EndEscape"/> (see EscapeSequence).</summary>
+    public void BeginEscape()
+    {
+        if (Current == Phase.Escape || Current == Phase.Escaped) return;
+        MaxAlive = Mathf.Max(2, Mathf.RoundToInt(escapeAlive * Difficulty.Current.aliveAtOnce));
+        spawnedThisWave = 0;
+        toSpawn = 0;
+        nextSpawn = Time.time + .6f;
+        Enter(Phase.Escape);
+    }
+
+    /// <summary>You made it into the pod: nothing more comes, and the keys left in the room are gone.</summary>
+    public void EndEscape()
+    {
+        Enter(Phase.Escaped);
+        toSpawn = 0;
+        foreach (KeyFlyer k in flyersAlive) if (k != null) Destroy(k.gameObject);
+        flyersAlive.Clear();
     }
 
     // ---------------- waves ----------------

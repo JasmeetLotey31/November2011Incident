@@ -287,6 +287,15 @@ public sealed class KeyFlyer : MonoBehaviour, IKickable
         packFollowUp *= gap; retaliateSeconds *= gap;          // piling in after a packmate, or when shot
     }
 
+    /// <summary>For cutscenes (the face at POD 3's window): a still key, mouth open by <paramref name="mouth"/>
+    /// (0..1), eyes smouldering. Call with this component disabled so the brain doesn't fight it.</summary>
+    public void CutscenePose(float mouth)
+    {
+        mouthOpen = Mathf.Clamp01(mouth);
+        ApplyJaw();
+        UpdateGlow();
+    }
+
     /// <summary>The attacks a key is allowed to use (the waves bring them in one by one).</summary>
     [Flags]
     public enum Moves
