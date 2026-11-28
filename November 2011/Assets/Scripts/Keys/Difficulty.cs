@@ -6,6 +6,8 @@ public enum DifficultyLevel
     TenseButFair,
     /// <summary>Chaos: walkers and flying flocks everywhere, fast tells, plenty of ammo from kills.</summary>
     Brutal,
+    /// <summary>For learning the game: slow tells, light hits, lots of ammo.</summary>
+    Easy,
 }
 
 /// <summary>
@@ -41,6 +43,13 @@ public static class Difficulty
         regenCap = .5f, regenDelay = 5f, startingReserve = 24, roundsPerBox = 8, lootChance = .7f,
     };
 
+    static readonly Preset Easy = new Preset
+    {
+        lungeDamage = 10f, windUpSeconds = .75f, grabChance = .08f, grabFailDamage = 14f, grabPresses = 4,
+        maxRushers = 1, vulnerableExtraRushers = 1, blackoutExtraRushers = 1,
+        regenCap = .75f, regenDelay = 3.5f, startingReserve = 40, roundsPerBox = 12, lootChance = .9f,
+    };
+
     // Brutal = CHAOTIC: lots of keys at once and fast tells, but every hit is survivable on its own
     // and kills keep you stocked. Pressure from numbers and speed, not from cheap one-shots.
     static readonly Preset Brutal = new Preset
@@ -50,7 +59,7 @@ public static class Difficulty
         regenCap = .4f, regenDelay = 4f, startingReserve = 32, roundsPerBox = 10, lootChance = .85f,
     };
 
-    public static Preset Current => Level == DifficultyLevel.Brutal ? Brutal : TenseButFair;
+    public static Preset Current => Level == DifficultyLevel.Brutal ? Brutal : Level == DifficultyLevel.Easy ? Easy : TenseButFair;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => Level = DifficultyLevel.Brutal;

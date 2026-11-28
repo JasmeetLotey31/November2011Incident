@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 /// <summary>Small helpers for HUDs built in code (uGUI): canvases, images, text, generated sprites.</summary>
@@ -9,15 +10,34 @@ public static class HudKit
     public static readonly Color Panel = new Color(0f, 0f, 0f, .55f);
 
     static Font font;
-    public static Font Font => font != null ? font : font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+    /// <summary>The pixel font everything on screen is written in (falls back to the built-in font).</summary>
+    public static Font Font
+    {
+        get
+        {
+            if (font != null) return font;
+            font = Resources.Load<Font>("Fonts/VT323-Regular");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return font;
+        }
+    }
 
     public static GameObject Canvas(string name, int sortingOrder)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         go.hideFlags = HideFlags.DontSave;
         var canvas = go.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = sortingOrder;
+        // Drawn by a camera of its own on top of the game camera, at the same low resolution as the
+        // world, so the HUD and menus are as chunky as everything else (but not blurred by the lens effects).
+        Camera cam = UiCamera();
+        if (cam != null)
+        {
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = 1f;
+        }
+        else canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        go.layer = UiLayer;
         var scaler = go.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
@@ -26,9 +46,35 @@ public static class HudKit
         return go;
     }
 
+    const int UiLayer = 5;
+    static Camera uiCamera;
+
+    /// <summary>The camera that draws the HUD over the game camera (made on first use; null if there is no game camera).</summary>
+    public static Camera UiCamera()
+    {
+        if (uiCamera != null) return uiCamera;
+        Camera main = Camera.main;
+        if (main == null) return null;
+        var go = new GameObject("UI Camera");
+        go.transform.SetParent(main.transform, false);
+        uiCamera = go.AddComponent<Camera>();
+        uiCamera.cullingMask = 1 << UiLayer;
+        uiCamera.clearFlags = CameraClearFlags.Depth;
+        uiCamera.orthographic = true;
+        uiCamera.nearClipPlane = .1f;
+        uiCamera.farClipPlane = 10f;
+        var data = uiCamera.GetUniversalAdditionalCameraData();
+        data.renderType = CameraRenderType.Overlay;
+        data.renderPostProcessing = false;
+        main.cullingMask &= ~(1 << UiLayer);
+        main.GetUniversalAdditionalCameraData().cameraStack.Add(uiCamera);
+        return uiCamera;
+    }
+
     public static RectTransform Rect(string name, Transform parent)
     {
         var go = new GameObject(name, typeof(RectTransform));
+        go.layer = UiLayer;
         go.transform.SetParent(parent, false);
         return (RectTransform)go.transform;
     }
@@ -45,8 +91,12 @@ public static class HudKit
     {
         var t = Rect(name, parent).gameObject.AddComponent<Text>();
         t.font = Font;
-        t.fontSize = size;
-        t.fontStyle = style;
+        // The pixel font is drawn smaller than its point size, and has no bold or italic.
+        // The screen is drawn at a quarter of its size and the font is made of 16 pixel letters, so sizes
+        // snap to steps that land on whole pixels (never under 64: at a quarter size that is exactly the 16 pixels the letters are drawn in).
+        t.fontSize = Mathf.Max(64, Mathf.RoundToInt(size * 1.3f / 32f) * 32);
+        t.fontStyle = FontStyle.Normal;
+        t.verticalOverflow = VerticalWrapMode.Overflow;
         t.alignment = anchor;
         t.color = Ivory;
         t.raycastTarget = false;

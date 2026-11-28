@@ -635,7 +635,7 @@ public sealed class KeyAlien : MonoBehaviour, IKickable
         if (agent.enabled) { agent.isStopped = true; agent.enabled = false; }
         foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;
         if (voice != null) voice.Stop();
-        if (sfx != null && deathClip != null) { sfx.pitch = basePitch * 1.2f; sfx.PlayOneShot(deathClip); }
+        if (!KeyVoices.Say(this, sfx, 1f) && sfx != null && deathClip != null) { sfx.pitch = basePitch * 1.2f; sfx.PlayOneShot(deathClip); }
         if (body != null) body.Die(info.direction);
         KilledByKick = info.melee;
         KeyHorde.Unregister(this);
@@ -766,6 +766,8 @@ public sealed class KeyAlien : MonoBehaviour, IKickable
     void PlayOneShot(AudioClip[] clips, float volume)
     {
         if (sfx == null || clips == null || clips.Length == 0) return;
+        // Anything a key says is said in its own voice (our recording); footsteps stay as they are.
+        if (!(clips == stepClips) && KeyVoices.Say(this, sfx, volume)) return;
         sfx.pitch = basePitch * UnityEngine.Random.Range(.95f, 1.08f);
         sfx.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)], volume);
     }

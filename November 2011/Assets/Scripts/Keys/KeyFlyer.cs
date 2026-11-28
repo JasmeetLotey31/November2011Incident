@@ -1099,13 +1099,15 @@ public sealed class KeyFlyer : MonoBehaviour, IKickable
         SetVisible(true);
         if (voice != null) voice.Stop();
         if (whisper != null) whisper.Stop();
-        if (deathClip != null) AudioSource.PlayClipAtPoint(deathClip, transform.position, 1f);
+        if (!KeyVoices.SayAt(this, transform.position) && deathClip != null) AudioSource.PlayClipAtPoint(deathClip, transform.position, 1f);
         BloodVFX.Spray(transform.position + Vector3.up * .5f, info.direction + Vector3.up, BloodVFX.KeyIchor, 3.5f);
         foreach (Collider c in allColliders) if (c != null) c.enabled = false;
         KeyHorde.UnregisterFlyer(this);
         Kickables.Unregister(this);
         var carcass = gameObject.AddComponent<Corpse>();
         carcass.Init(60f * growth, visual, true);
+        // It bursts into its parts, which drop and stay on the floor.
+        KeyShatter.Break(visual, info.direction);
         Died?.Invoke(this);
         Destroy(gameObject, 45f);
     }
@@ -1300,6 +1302,8 @@ public sealed class KeyFlyer : MonoBehaviour, IKickable
     void PlayOneShot(AudioClip[] clips, float volume)
     {
         if (sfx == null || clips == null || clips.Length == 0) return;
+        // Anything a key says is said in its own voice (our recording); the blade clacking stays as it is.
+        if (clips != clackClips && KeyVoices.Say(this, sfx, volume)) return;
         sfx.pitch = basePitch * UnityEngine.Random.Range(.9f, 1.1f) / Mathf.Sqrt(growth) * 1.4f;
         sfx.PlayOneShot(clips[UnityEngine.Random.Range(0, clips.Length)], volume);
     }

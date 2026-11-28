@@ -253,7 +253,7 @@ public sealed class BlackBoxHUD : MonoBehaviour
         if (view != null)
             foreach (KeyFlyer k in KeyHorde.Flyers)
                 if (k != null && k.IsAttackingDive && Vector3.Distance(Flat(k.DiveTarget), Flat(view.transform.position)) < 3.5f) { above = true; break; }
-        diveText.gameObject.SetActive(above && !inMouth && !isPinned);
+        diveText.gameObject.SetActive(ShowRadioText && above && !inMouth && !isPinned);
         if (above)
         {
             diveText.color = Mathf.Repeat(now * 8f, 1f) < .5f ? HudKit.Danger : Color.white;
@@ -357,8 +357,12 @@ public sealed class BlackBoxHUD : MonoBehaviour
 
     void OnDied() => deathAt = Time.unscaledTime;
 
+    const bool ShowRadioText = false;
+
     public void ShowRadio(string line)
     {
+        // Radio lines and shouted warnings are not written on screen any more.
+        if (!ShowRadioText) return;
         radioText.text = line;
         radioUntil = Time.unscaledTime + radioSeconds;
     }
@@ -537,15 +541,14 @@ public sealed class BlackBoxHUD : MonoBehaviour
 
         // Points, bottom right above the gun panel, with pop-ups rising out of them.
         pointsLabel = HudKit.Txt("Points Label", t, 18, TextAnchor.LowerRight, FontStyle.Normal);
-        pointsLabel.text = "POINTS";
         HudKit.Place(pointsLabel.rectTransform, new Vector2(1f, 0f), new Vector2(-40f, 200f), new Vector2(300f, 24f));
         pointsText = HudKit.Txt("Points", t, 48, TextAnchor.LowerRight);
         pointsText.rectTransform.pivot = new Vector2(1f, 0f);
-        HudKit.Place(pointsText.rectTransform, new Vector2(1f, 0f), new Vector2(-40f, 146f), new Vector2(300f, 56f));
+        HudKit.Place(pointsText.rectTransform, new Vector2(1f, 0f), new Vector2(-40f, 200f), new Vector2(300f, 56f));
         pointsText.gameObject.SetActive(false);
         pointsLabel.gameObject.SetActive(false);
         popRoot = HudKit.Rect("Point Pops", t);
-        HudKit.Place(popRoot, new Vector2(1f, 0f), new Vector2(-40f, 226f), new Vector2(10f, 10f));
+        HudKit.Place(popRoot, new Vector2(1f, 0f), new Vector2(-40f, 290f), new Vector2(10f, 10f));
 
         // Bottom-centre: radio subtitles.
         radioText = HudKit.Txt("Radio", t, 28, TextAnchor.MiddleCenter, FontStyle.Italic);
@@ -750,6 +753,14 @@ public sealed class BlackBoxHUD : MonoBehaviour
         deathSub.text = "end of recording.        [R] restart";
         HudKit.Place(deathSub.rectTransform, new Vector2(.5f, .5f), new Vector2(0f, -40f), new Vector2(1200f, 40f));
         deathPanel.gameObject.SetActive(false);
+
+        // Kept plain: no scanlines, no recording header. Just wave, points, health and prompts.
+        scanlines.gameObject.SetActive(false);
+        recDot.gameObject.SetActive(false);
+        recText.gameObject.SetActive(false);
+        timecodeText.gameObject.SetActive(false);
+        vitalsLabel.gameObject.SetActive(false);
+        pointsLabel.text = "";
     }
 
     static T Rect<T>(string name, Transform parent) where T : Graphic

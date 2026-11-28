@@ -110,6 +110,8 @@ public sealed class KeyHordeDirector : MonoBehaviour
     void Awake()
     {
         Active = this;
+        // The title screen's choice wins over the level's own setting.
+        difficulty = GameSession.ChosenLevel;
         Difficulty.Level = difficulty;
         Difficulty.Preset p = Difficulty.Current;
         KeyHorde.MaxRushers = p.maxRushers;
@@ -236,6 +238,19 @@ public sealed class KeyHordeDirector : MonoBehaviour
         key.Died += f => flyersAlive.Remove(f);
         flyersAlive.Add(key);
         key.Spawn(at, target.Position - at);
+    }
+
+    /// <summary>One key on its own, outside the waves (the tutorial's live target).</summary>
+    public KeyFlyer SpawnLoneKey()
+    {
+        KeyTarget target = KeyTarget.Current;
+        if (target == null || flyerPrefab == null) return null;
+        Vector3 at = AppearPoint(target);
+        KeyFlyer key = Instantiate(flyerPrefab, at, Quaternion.identity);
+        key.ApplyDifficulty(Difficulty.Current);
+        key.ApplyWave(1, 1f);
+        key.Spawn(at, target.Position - at);
+        return key;
     }
 
     IEnumerator BlackoutSoon()

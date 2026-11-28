@@ -115,6 +115,7 @@ public sealed class Sidearm : MonoBehaviour
     [SerializeField] AudioClip pickupClip;
     [Tooltip("The player shouting \"RELOADING!\" (like the black box).")]
     [SerializeField] AudioClip reloadCallout;
+    const bool SayReloading = false;
     [Range(0, 1)] [SerializeField] float reloadCalloutChance = .7f;
     [Range(0, .2f)] [SerializeField] float pitchVariation = .05f;
     [Tooltip("Base pitch of the gunshot (below 1 = deeper, e.g. a shotgun boom).")]
@@ -433,7 +434,8 @@ public sealed class Sidearm : MonoBehaviour
         // The keys hear the mag drop.
         Noise.Emit(transform.position, 10f, transform.root.gameObject);
         Play(reloadStartClip, 1f);
-        if (reloadCallout != null && audioSource != null && UnityEngine.Random.value < reloadCalloutChance)
+        // The spoken "reloading" call-out is switched off (the players did not want it).
+        if (SayReloading && reloadCallout != null && audioSource != null && UnityEngine.Random.value < reloadCalloutChance)
         {
             audioSource.pitch = 1f;
             audioSource.PlayOneShot(reloadCallout, 1f);

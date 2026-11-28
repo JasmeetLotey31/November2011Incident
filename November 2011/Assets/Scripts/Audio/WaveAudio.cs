@@ -49,8 +49,12 @@ public sealed class WaveAudio : MonoBehaviour
     void OnCleared(int wave) => Play(allClear, chimeVolume);
     void OnBlackout() => Play(powerDown, powerVolume);
 
+    const bool RadioSquelch = false;
+
     void OnRadio(string line)
     {
+        // No radio text on screen now, so no squelch around it either.
+        if (!RadioSquelch) return;
         Play(radioIn, radioVolume);
         if (closing != null) StopCoroutine(closing);
         closing = StartCoroutine(CloseRadio());

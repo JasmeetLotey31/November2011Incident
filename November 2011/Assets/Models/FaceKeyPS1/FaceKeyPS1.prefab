@@ -48,6 +48,46 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5894863403822994359, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.09
+      objectReference: {fileID: 0}
+    - target: {fileID: -5894863403822994359, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.09
+      objectReference: {fileID: 0}
+    - target: {fileID: -5894863403822994359, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.09
+      objectReference: {fileID: 0}
+    - target: {fileID: -5894863403822994359, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.0059
+      objectReference: {fileID: 0}
+    - target: {fileID: -5894863403822994359, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -2271502847731017999, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.09
+      objectReference: {fileID: 0}
+    - target: {fileID: -2271502847731017999, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.09
+      objectReference: {fileID: 0}
+    - target: {fileID: -2271502847731017999, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.09
+      objectReference: {fileID: 0}
+    - target: {fileID: -2271502847731017999, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.0058952337
+      objectReference: {fileID: 0}
+    - target: {fileID: -2271502847731017999, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: d51c1215fdf0a92468cc4c12dad9037d, type: 3}
       propertyPath: m_Name
       value: FaceKeyPS1
