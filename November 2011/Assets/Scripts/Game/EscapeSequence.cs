@@ -94,8 +94,14 @@ public sealed class EscapeSequence : MonoBehaviour
         step = Step.Run;
     }
 
+    /// <summary>F9 skips straight to the ending (wave 10 beaten, POD 3 opens). Editor and development builds only.</summary>
+    static bool DevKeys => Application.isEditor || Debug.isDebugBuild;
+
     void Update()
     {
+        if (DevKeys && step == Step.Waiting && director != null && !ControlsScreen.Showing
+            && Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame)
+            director.SkipToEscape();
         KeyTarget player = KeyTarget.Current;
         if ((step == Step.Run || step == Step.Opening) && player != null && !player.IsDead && pod.Contains(player.Position + Vector3.up * .5f))
             StartCoroutine(Launch(player));

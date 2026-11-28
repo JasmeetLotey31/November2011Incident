@@ -183,6 +183,15 @@ public sealed class KeyHordeDirector : MonoBehaviour
         }
     }
 
+    /// <summary>Dev shortcut (F9, see EscapeSequence): count the last wave as beaten right now, so POD 3 opens.</summary>
+    public void SkipToEscape()
+    {
+        if (EscapeReady || Current == Phase.Escape || Current == Phase.Escaped) return;
+        Wave = Mathf.Max(Wave, escapeWave);
+        toSpawn = 0;
+        ClearWave();
+    }
+
     /// <summary>POD 3 is open: keys pour in nonstop until <see cref="EndEscape"/> (see EscapeSequence).</summary>
     public void BeginEscape()
     {
