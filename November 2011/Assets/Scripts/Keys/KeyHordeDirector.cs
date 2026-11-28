@@ -128,7 +128,8 @@ public sealed class KeyHordeDirector : MonoBehaviour
         if (target != null)
         {
             var vitals = target.GetComponent<PlayerVitals>();
-            if (vitals != null) vitals.ApplyDifficulty(p.regenCap, p.regenDelay);
+            if (vitals != null) vitals.ApplyDifficulty(p.regenCap, p.regenDelay, p.regenRate);
+            if (target.Health != null) target.Health.DamageTakenScale = p.damageTaken;
             var close = target.GetComponent<PlayerCloseCombat>();
             if (close != null) close.ApplyDifficulty(p.grabFailDamage, p.grabPresses);
             if (target.Gun != null) target.Gun.SetReserve(p.startingReserve);
@@ -176,15 +177,17 @@ public sealed class KeyHordeDirector : MonoBehaviour
 
     // ---------------- waves ----------------
 
-    /// <summary>How many keys a wave sends.</summary>
-    public int KeysInWave(int wave) => firstWaveKeys + extraKeysPerWave * Mathf.Max(0, wave - 1);
+    /// <summary>How many keys a wave sends (fewer on the easier difficulties).</summary>
+    public int KeysInWave(int wave) =>
+        Mathf.Max(3, Mathf.RoundToInt((firstWaveKeys + extraKeysPerWave * Mathf.Max(0, wave - 1)) * Difficulty.Current.keysPerWave));
 
     void StartWave(int wave)
     {
         Wave = wave;
         toSpawn = KeysInWave(wave);
         spawnedThisWave = 0;
-        MaxAlive = Mathf.Min(maxAliveCap, firstWaveMaxAlive + (wave - 1) / Mathf.Max(1, wavesPerExtraAlive));
+        float alive = Difficulty.Current.aliveAtOnce;
+        MaxAlive = Mathf.Max(1, Mathf.RoundToInt(Mathf.Min(maxAliveCap, firstWaveMaxAlive + (wave - 1) / Mathf.Max(1, wavesPerExtraAlive)) * alive));
         nextSpawn = Time.time + .5f;
         // Sometimes the power goes out partway through (from the blackout wave on).
         blackoutAtKeysLeft = wave >= blackoutFromWave && UnityEngine.Random.value < blackoutChancePerWave
@@ -222,7 +225,7 @@ public sealed class KeyHordeDirector : MonoBehaviour
 
     void SpawnOne(KeyTarget target)
     {
-        float shrink = Mathf.Pow(1f - spawnGapShrinkPerWave, Wave - 1);
+        float shrink = Mathf.Pow(1f - spawnGapShrinkPerWave, Wave - 1) * Difficulty.Current.spawnGap;
         nextSpawn = Time.time + Mathf.Max(.5f, UnityEngine.Random.Range(spawnGap.x, spawnGap.y) * shrink);
         // A wave opens with its whole pack arriving fast; an emptied room refills fast too.
         spawnedThisWave++;
@@ -232,9 +235,11 @@ public sealed class KeyHordeDirector : MonoBehaviour
         firstArrival = false;
         Vector3 at = AppearPoint(target);
         KeyFlyer key = Instantiate(flyerPrefab, at, Quaternion.identity);
-        key.ApplyDifficulty(Difficulty.Current);
+        Difficulty.Preset p = Difficulty.Current;
+        key.ApplyDifficulty(p);
         float health = Wave >= tougherFromWave ? 1f + extraHealthPerWave * (Wave - tougherFromWave + 1) : 1f;
-        key.ApplyWave(Wave, health);
+        // The nastier moves arrive later on the easier difficulties; keys are weaker there too.
+        key.ApplyWave(Wave - p.movesDelay, health * p.keyHealth);
         key.Died += f => flyersAlive.Remove(f);
         flyersAlive.Add(key);
         key.Spawn(at, target.Position - at);

@@ -26,12 +26,16 @@ public sealed class Health : MonoBehaviour
     public event Action<DamageInfo> Died;
     public event Action Healed;
 
+    /// <summary>Multiplies every hit this takes (the player's difficulty: 0.5 = half damage).</summary>
+    public float DamageTakenScale { get; set; } = 1f;
+
     void Awake() => Current = maxHealth;
 
     public DamageOutcome TakeDamage(DamageInfo info)
     {
         if (IsDead || invulnerable || info.amount <= 0f) return DamageOutcome.None;
 
+        info.amount *= DamageTakenScale;
         Current = Mathf.Max(0f, Current - info.amount);
         LastDamage = info;
         Damaged?.Invoke(info);

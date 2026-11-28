@@ -278,10 +278,13 @@ public sealed class KeyFlyer : MonoBehaviour, IKickable
 
     public void ApplyDifficulty(Difficulty.Preset p)
     {
-        float scale = p.lungeDamage / 16f; // Brutal preset = 1
-        chompDamage *= scale; whipDamage *= scale; spearDamage *= scale; diveDamage *= scale; spitDamage *= scale;
+        // Damage is scaled on the player's side (Health.DamageTakenScale), so every attack counts,
+        // swallows and pins included. Here: slower tells and longer gaps between attacks.
         float tell = Mathf.Clamp(p.windUpSeconds / .42f, .8f, 1.4f);
         chompWindUp *= tell; whipWindUp *= tell; spearWindUp *= tell; diveAimSeconds *= tell; spitWindUp *= tell;
+        float gap = Mathf.Max(.5f, p.attackGap);
+        attackCooldown *= gap; diveCooldown *= gap; screamCooldown *= gap;
+        packFollowUp *= gap; retaliateSeconds *= gap;          // piling in after a packmate, or when shot
     }
 
     /// <summary>The attacks a key is allowed to use (the waves bring them in one by one).</summary>
@@ -297,7 +300,9 @@ public sealed class KeyFlyer : MonoBehaviour, IKickable
     /// <summary>What the keys know by this wave: the basics first, the nasty stuff as it goes on.</summary>
     public static Moves MovesForWave(int wave)
     {
-        Moves m = Moves.Chomp | Moves.Whip | Moves.Rush | Moves.Swallow;
+        // Wave 0 and below: the easier difficulties hold the swallow back too (see Difficulty.movesDelay).
+        Moves m = Moves.Chomp | Moves.Whip | Moves.Rush;
+        if (wave >= 1) m |= Moves.Swallow;
         if (wave >= 2) m |= Moves.Spear;
         if (wave >= 3) m |= Moves.Dive;
         if (wave >= 4) m |= Moves.Spit | Moves.Scream | Moves.Pin;
@@ -308,7 +313,7 @@ public sealed class KeyFlyer : MonoBehaviour, IKickable
     public void ApplyWave(int wave, float healthScale)
     {
         Allowed = MovesForWave(wave);
-        if (healthScale > 1.001f) health.SetMax(health.Max * healthScale, true);
+        if (Mathf.Abs(healthScale - 1f) > .001f) health.SetMax(health.Max * healthScale, true);
     }
 
     bool Can(Moves m) => (Allowed & m) != 0;

@@ -62,11 +62,15 @@ public sealed class PlayerVitals : MonoBehaviour
         if (cam != null) cameraKick = cam.GetComponent<CameraKick>();
     }
 
-    public void ApplyDifficulty(float newRegenCap, float newRegenDelay)
+    public void ApplyDifficulty(float newRegenCap, float newRegenDelay, float regenRateScale = 1f)
     {
         regenCap = newRegenCap;
         regenDelay = newRegenDelay;
+        if (baseRegenPerSecond < 0f) baseRegenPerSecond = regenPerSecond;
+        regenPerSecond = baseRegenPerSecond * regenRateScale;
     }
+
+    float baseRegenPerSecond = -1f;
 
     void OnEnable() { Health.Damaged += OnDamaged; Health.Died += OnDied; }
     void OnDisable() { Health.Damaged -= OnDamaged; Health.Died -= OnDied; }
